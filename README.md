@@ -746,8 +746,8 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 For issues, questions, or suggestions:
 
 - **GitHub Issues**: [Create an Issue](https://github.com/Ankit-rajput-08/flashsale/issues)
-- **Email**: support@flashsale.com
-- **Documentation**: [Full Docs](https://github.com/Ankit-rajput-08/flashsale/wiki)
+- **Email**: ankitrajput8@yahoo.com
+- **Documentation**: [Full Docs](https://github.com/Ankit-rajput-08/flashsale)
 
 ---
 

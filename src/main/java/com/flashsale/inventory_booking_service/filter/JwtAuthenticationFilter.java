@@ -42,7 +42,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 username = jwtService.extractUsername(jwt);
             } catch (Exception e) {
-                // If token extraction fails, username stays null
             }
         }
 
@@ -59,7 +58,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         }
 
-        // 2. Crucial: Continue filter chain so requests reach controllers
         filterChain.doFilter(request, response);
     }
 }

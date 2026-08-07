@@ -29,5 +29,5 @@ public class Inventory {
     private Integer reservedStock;
 
     @Version
-    private Long version; // Optimistic Locking field to handle concurrency safely without Redis
+    private Long version;
 }

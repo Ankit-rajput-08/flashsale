@@ -76,7 +76,6 @@ public class OrderService {
         log.info("Order created successfully. Order ID: {}, Amount: {}, User ID: {}",
                 savedOrder.getId(), savedOrder.getTotalAmount(), userId);
 
-        // 🚀 KAFKA EVENT PUBLISHING (Replaces synchronous sendOrderConfirmationMail)
         OrderCreatedEvent event = new OrderCreatedEvent(
                 savedOrder.getId(),
                 userEmail,

@@ -49,8 +49,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/users/**", "/auth/**","/bookings/**","/orders/**","/products/**").permitAll()
-                        .anyRequest().authenticated())
+                        .requestMatchers( "/auth/**").permitAll()
+                        .requestMatchers("/users/**","/bookings/**","/orders/**","/products/**","/payments/**")
+                        .authenticated())
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())

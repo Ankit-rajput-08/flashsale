@@ -39,13 +39,11 @@ public class BookingService {
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new RuntimeException("Product not found with ID: " + request.getProductId()));
 
-        // 🚀 REDISSON DISTRIBUTED LOCK FOR INVENTORY RESERVATION
         String lockKey = "lock:product:" + product.getId();
         RLock lock = redissonClient.getLock(lockKey);
         boolean isReserved = false;
 
         try {
-            // Wait up to 3 seconds to acquire lock, hold for 5 seconds max
             boolean isAcquired = lock.tryLock(3, 5, TimeUnit.SECONDS);
             if (!isAcquired) {
                 log.warn("[BookingService] High traffic - Failed to acquire distributed lock for Product ID: {}", product.getId());

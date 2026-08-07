@@ -20,8 +20,8 @@ public class PaymentLogDocument {
     private String id;
     private UUID orderId;
     private String gatewayName;
-    private String rawPayload;      // Complete JSON body received from Webhook
+    private String rawPayload;
     private String transactionRef;
-    private String eventType;       // e.g., PAYMENT_INTENT_SUCCESS, PAYMENT_FAILED
+    private String eventType;
     private LocalDateTime timestamp;
 }

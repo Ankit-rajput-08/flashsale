@@ -1,6 +1,7 @@
 package com.flashsale.inventory_booking_service.controller;
 
 import com.flashsale.inventory_booking_service.dtos.BookingDTOs;
+import com.flashsale.inventory_booking_service.repository.UserRepository;
 import com.flashsale.inventory_booking_service.services.BookingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,7 @@ import java.util.UUID;
 public class BookingController {
 
     private final BookingService bookingService;
+    private final UserRepository userRepository;
 
     @PostMapping
     public ResponseEntity<BookingDTOs.Response> createBooking(
@@ -47,6 +49,10 @@ public class BookingController {
         if (authentication == null || !authentication.isAuthenticated()) {
             throw new SecurityException("User is not authenticated");
         }
-        return UUID.fromString(authentication.getName());
+        String email = authentication.getName();
+
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"))
+                .getId();
     }
 }

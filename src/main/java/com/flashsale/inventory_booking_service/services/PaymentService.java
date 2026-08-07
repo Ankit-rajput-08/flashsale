@@ -48,7 +48,6 @@ public class PaymentService {
             throw new IllegalStateException("Order is not in PENDING_PAYMENT status. Current status: " + order.getStatus());
         }
 
-        // Check if a payment transaction was already initiated for this order
         Payment payment = paymentRepository.findByOrderId(order.getId())
                 .orElseGet(() -> Payment.builder()
                         .orderId(order.getId())
@@ -58,23 +57,19 @@ public class PaymentService {
                         .status(PaymentStatus.INITIATED)
                         .build());
 
-        // Update details if re-attempting
         payment.setPaymentMethod(request.getPaymentMethod());
         payment.setStatus(PaymentStatus.INITIATED);
         payment.setTransactionReference("TXN-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
 
         Payment savedPayment = paymentRepository.save(payment);
 
-        // MongoDB Log: Record state transition
-        logOrderAudit(order.getId(), OrderStatus.PENDING_PAYMENT.name(), OrderStatus.PENDING_PAYMENT.name(), 
+        logOrderAudit(order.getId(), OrderStatus.PENDING_PAYMENT.name(), OrderStatus.PENDING_PAYMENT.name(),
                 "User initiated payment using " + request.getPaymentMethod());
 
         return mapToResponse(savedPayment);
     }
 
-    /**
-     * 2. Process Webhook / Callback from Payment Gateway
-     */
+
     @Transactional
     public PaymentDTOs.Response processPaymentCallback(
             String transactionRef, 
@@ -90,23 +85,19 @@ public class PaymentService {
         Order order = orderRepository.findById(payment.getOrderId())
                 .orElseThrow(() -> new RuntimeException("Order not found with ID: " + payment.getOrderId()));
 
-        // Save raw gateway payload into MongoDB for audit & debugging
         logPaymentRawPayload(order.getId(), transactionRef, callback.isSuccess() ? "PAYMENT_SUCCESS" : "PAYMENT_FAILED", rawJsonPayload);
 
         String previousOrderStatus = order.getStatus().name();
 
         if (callback.isSuccess()) {
-            // --- PAYMENT SUCCESS FLOW ---
             payment.setStatus(PaymentStatus.SUCCESS);
             order.setStatus(OrderStatus.PAID);
 
             paymentRepository.save(payment);
             Order savedOrder = orderRepository.save(order);
 
-            // Mongo Audit Log
             logOrderAudit(order.getId(), previousOrderStatus, OrderStatus.PAID.name(), "Payment successfully processed.");
 
-            // Kafka Event: Publish to trigger async email notification
             OrderCreatedEvent event = new OrderCreatedEvent(
                     savedOrder.getId(),
                     userEmail,
@@ -119,7 +110,6 @@ public class PaymentService {
             log.info("[PaymentService] Published OrderCreatedEvent to Kafka for Order ID: {}", savedOrder.getId());
 
         } else {
-            // --- PAYMENT FAILURE FLOW ---
             payment.setStatus(PaymentStatus.FAILED);
             payment.setFailureReason(callback.getFailureReason());
             order.setStatus(OrderStatus.FAILED);
@@ -127,14 +117,12 @@ public class PaymentService {
             paymentRepository.save(payment);
             orderRepository.save(order);
 
-            // Release reserved stock back to MySQL Inventory
             inventoryService.releaseStock(
                     order.getBooking().getProduct().getId(), 
                     order.getBooking().getQuantity()
             );
 
-            // Mongo Audit Log
-            logOrderAudit(order.getId(), previousOrderStatus, OrderStatus.FAILED.name(), 
+            logOrderAudit(order.getId(), previousOrderStatus, OrderStatus.FAILED.name(),
                     "Payment failed: " + callback.getFailureReason() + ". Stock released.");
 
             log.warn("[PaymentService] Payment failed for Order ID: {}. Released stock for product ID: {}", 
@@ -144,7 +132,6 @@ public class PaymentService {
         return mapToResponse(payment);
     }
 
-    // --- HELPER METHODS FOR MONGO LOGGING ---
 
     private void logPaymentRawPayload(UUID orderId, String txnRef, String eventType, String rawPayload) {
         try {
